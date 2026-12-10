@@ -1,0 +1,6 @@
+build/
+breachguard.db
+.env
+.vscode/
+.idea/
+*.o
