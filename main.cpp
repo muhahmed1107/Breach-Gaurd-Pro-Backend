@@ -40,12 +40,28 @@ static std::string user_field(sqlite3* db, long long id, const std::string& fiel
     return r.scalar("");
 }
 
+// CORS middleware so a hosted website can call this API
+struct CorsMiddleware {
+    struct context {};
+    void before_handle(crow::request& req, crow::response& res, context&) {
+        const char* origin = std::getenv("CORS_ORIGIN");
+        res.add_header("Access-Control-Allow-Origin", origin && *origin ? origin : "*");
+        res.add_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.add_header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        if (req.method == crow::HTTPMethod::Options) {
+            res.code = 204;
+            res.end();
+        }
+    }
+    void after_handle(crow::request&, crow::response&, context&) {}
+};
+
 int main() {
     const char* dbPath = std::getenv("DB_PATH");
     sqlite3* db = db_open(dbPath && *dbPath ? dbPath : "breachguard.db");
     db_migrate(db);
 
-    crow::SimpleApp app;
+    crow::App<CorsMiddleware> app;
 
     // ---------- health ----------
     CROW_ROUTE(app, "/health").methods("GET"_method)([] {
